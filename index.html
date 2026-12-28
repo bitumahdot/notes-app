@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Folio — Calm, Offline-First Notes</title>
+  <meta
+    name="description"
+    content="A fast, minimalist, offline-first Notes web app with live Markdown preview, tags, pinning, instant search, trash recovery, and JSON/Markdown export."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Backdrop for mobile drawer -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Notes navigation and list">
+      <header class="sidebar-header">
+        <div class="brand">
+          <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            <line x1="8" y1="7" x2="16" y2="7" />
+            <line x1="8" y1="11" x2="14" y2="11" />
+          </svg>
+          <span class="brand-name">Folio</span>
+        </div>
+        <div class="sidebar-header-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle-btn"
+            title="Toggle light/dark theme"
+            aria-label="Toggle light or dark theme"
+          >
+            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="icon-btn primary-icon-btn"
+            id="new-note-btn"
+            title="New note (Ctrl/Cmd + Alt + N)"
+            aria-label="Create new note"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Search -->
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="Search notes..."
+          aria-label="Search notes"
+          autocomplete="off"
+        />
+        <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+      </div>
+
+      <!-- Views -->
+      <nav class="filter-nav" aria-label="Note views">
+        <button type="button" class="filter-btn is-active" data-view="all" id="view-all-btn">
+          <span>All Notes</span>
+          <span class="filter-count" id="count-all">0</span>
+        </button>
+        <button type="button" class="filter-btn" data-view="pinned" id="view-pinned-btn">
+          <span>Pinned</span>
+          <span class="filter-count" id="count-pinned">0</span>
+        </button>
+        <button type="button" class="filter-btn" data-view="trash" id="view-trash-btn">
+          <span>Trash</span>
+          <span class="filter-count" id="count-trash">0</span>
+        </button>
+      </nav>
+
+      <!-- Tags -->
+      <section class="tags-section" id="tags-section" aria-label="Tags">
+        <div class="section-label">Tags</div>
+        <div class="tag-filter-list" id="tag-filter-list"></div>
+      </section>
+
+      <!-- Note List -->
+      <div class="note-list-header">
+        <span class="section-label" id="list-heading">All Notes</span>
+        <button type="button" class="text-btn danger-text" id="empty-trash-btn" hidden>
+          Empty trash
+        </button>
+      </div>
+      <div class="note-list" id="note-list" role="listbox" aria-label="Notes"></div>
+
+      <!-- Sidebar Footer: Backup -->
+      <footer class="sidebar-footer">
+        <button type="button" class="footer-action-btn" id="export-json-btn" title="Export all notes as JSON">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Backup</span>
+        </button>
+        <button type="button" class="footer-action-btn" id="import-json-btn" title="Import notes from JSON">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>Import</span>
+        </button>
+        <input type="file" id="import-file-input" accept="application/json" hidden />
+      </footer>
+    </aside>
+
+    <!-- Main Editor Pane -->
+    <main class="editor-pane" id="editor-pane">
+      <header class="editor-toolbar">
+        <div class="toolbar-left">
+          <button
+            type="button"
+            class="icon-btn mobile-menu-btn"
+            id="mobile-menu-btn"
+            aria-label="Open notes sidebar"
+            aria-controls="sidebar"
+            aria-expanded="false"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <span class="save-status" id="save-status" aria-live="polite">Saved locally</span>
+        </div>
+
+        <div class="toolbar-right" id="editor-actions">
+          <div class="mode-switch" role="group" aria-label="Editor mode">
+            <button type="button" class="mode-btn is-active" id="mode-edit-btn" aria-pressed="true">Edit</button>
+            <button type="button" class="mode-btn" id="mode-preview-btn" aria-pressed="false">Preview</button>
+          </div>
+
+          <button type="button" class="icon-btn" id="pin-note-btn" title="Pin note" aria-label="Pin note" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 17v5" />
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+            </svg>
+          </button>
+
+          <button type="button" class="icon-btn" id="export-md-btn" title="Export note as Markdown" aria-label="Export note as Markdown">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <path d="M12 18v-6" />
+              <path d="m9 15 3 3 3-3" />
+            </svg>
+          </button>
+
+          <button type="button" class="icon-btn" id="restore-note-btn" title="Restore note" aria-label="Restore note" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+
+          <button type="button" class="icon-btn danger-hover" id="delete-note-btn" title="Move note to trash" aria-label="Delete note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Trash Banner -->
+      <div class="trash-banner" id="trash-banner" hidden>
+        <span>This note is in Trash. Restore it to continue editing.</span>
+        <button type="button" class="text-btn" id="banner-restore-btn">Restore note</button>
+      </div>
+
+      <!-- Active Note Canvas -->
+      <article class="editor-container" id="editor-container">
+        <h1 class="sr-only">Folio Notes Editor</h1>
+
+        <div class="editor-meta-row">
+          <div class="note-tags-editor" id="note-tags-editor"></div>
+          <input
+            type="text"
+            id="add-tag-input"
+            class="add-tag-input"
+            placeholder="+ Add tag"
+            aria-label="Add a tag and press Enter"
+            maxlength="24"
+          />
+        </div>
+
+        <input
+          type="text"
+          id="note-title-input"
+          class="note-title-input"
+          placeholder="Untitled note"
+          aria-label="Note title"
+        />
+
+        <textarea
+          id="note-body-input"
+          class="note-body-input"
+          placeholder="Start writing in Markdown..."
+          aria-label="Note content"
+          spellcheck="true"
+        ></textarea>
+
+        <div class="note-preview markdown-body" id="note-preview" hidden></div>
+      </article>
+
+      <!-- Empty State -->
+      <div class="empty-state" id="empty-state" hidden>
+        <p class="empty-title" id="empty-title">No note selected</p>
+        <p class="empty-subtitle" id="empty-subtitle">Create a new note or select one from the sidebar.</p>
+        <button type="button" class="primary-btn" id="empty-new-note-btn">New note</button>
+      </div>
+
+      <!-- Subtle Status Footer -->
+      <footer class="editor-footer" id="editor-footer">
+        <div class="footer-stats" id="footer-stats">0 words · 0 chars · 1 min read</div>
+        <div class="footer-updated" id="footer-updated"></div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
