@@ -31,3 +31,16 @@ jobs:
 
       - name: Check JavaScript syntax
         run: node --check app.js
+
+      - name: Package static app
+        run: |
+          mkdir -p dist
+          cp index.html styles.css app.js README.md dist/
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: notes-app
+          path: dist/
+          retention-days: 30
+
